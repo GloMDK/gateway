@@ -13,20 +13,24 @@ import (
 	"go.uber.org/zap"
 	"log"
 	"net/http"
+	_ "net/http/pprof"
 	"time"
 )
 
 func main() {
 	app := fiber.New()
 	appService := initService()
-	appServer := server.New(appService)
+	loadTest := service.NewLoadTestEngine(appService)
+	appServer := server.New(appService, loadTest)
 
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: "*",
 	}))
 
 	addRoutes(app, appServer)
+	addLoadTestRoutes(app, appServer)
 	initLogger(app)
+	initPprof()
 
 	log.Fatal(app.Listen(":3000"))
 }
@@ -34,6 +38,13 @@ func main() {
 func addRoutes(app *fiber.App, s *server.Server) {
 	app.Post("/pay", s.Pay)
 	app.Get("/pay_status/+", s.PayStatus)
+}
+
+func addLoadTestRoutes(app *fiber.App, s *server.Server) {
+	app.Post("/loadtest/start", s.LoadTestStart)
+	app.Post("/loadtest/stop", s.LoadTestStop)
+	app.Get("/loadtest/status/:id", s.LoadTestStatus)
+	app.Get("/loadtest/history", s.LoadTestHistory)
 }
 
 func initLogger(app *fiber.App) {
@@ -45,7 +56,16 @@ func initLogger(app *fiber.App) {
 	}))
 }
 
-func initService() server.Service {
+func initPprof() {
+	go func() {
+		log.Println("pprof listening on :6060")
+		if err := http.ListenAndServe(":6060", nil); err != nil {
+			log.Printf("pprof server error: %v", err)
+		}
+	}()
+}
+
+func initService() *service.Service {
 	httpClient := &http.Client{
 		Transport: http.DefaultTransport,
 		Timeout:   60 * time.Second,

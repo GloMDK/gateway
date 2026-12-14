@@ -6,7 +6,9 @@ import (
 	"time"
 )
 
+const slowBankPayDelay = 300 * time.Millisecond
+
 func (c *SlowBankClient) Pay(ctx context.Context, req *service.PayRequest) (service.PayStatus, error) {
-	time.Sleep(29 * time.Second)
+	time.Sleep(slowBankPayDelay)
 	return getRandomStatusOrError()
 }
