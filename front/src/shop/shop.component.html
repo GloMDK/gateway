@@ -1,17 +1,91 @@
-<mat-action-list>
-  <button mat-list-item (click)="pay()">Создать новую оплату</button>
-  <button mat-list-item (click)="refreshTransactions()">Обновить список транзакций</button>
-</mat-action-list>
-<mat-list>
-  @for (trans of transactions; track $index) {
-    @if (trans) {
-      <div matListItemLine>
-        <p>ID - {{trans.id}} Код валюты - {{trans.currency_code}} Сумма - {{trans.amount}} Имя банка - {{trans.bank_name}} Статус - {{trans.status}} Время - {{trans.created_at}}</p>
-      </div>
-      <mat-action-list>
-        <button mat-list-item (click)="updateStatus(trans.id, $index)">Обновить статус транзакции</button>
-      </mat-action-list>
-      }
-    }
-</mat-list>
+<div class="page shop-page">
+  <div class="page-header">
+    <div>
+      <h2>Платежи</h2>
+      <p class="page-subtitle">Создание платежей и журнал транзакций</p>
+    </div>
+    <div class="toolbar-actions">
+      <button mat-flat-button (click)="pay()">
+        <mat-icon>add</mat-icon>
+        Создать оплату
+      </button>
+      <button mat-stroked-button (click)="refreshTransactions()" [disabled]="loading">
+        <mat-icon [class.spin]="loading">refresh</mat-icon>
+        Обновить список
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  @if (loading) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (transactions.length > 0) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Дата и время</th>
+          <th>Валюта</th>
+          <th class="num">Сумма</th>
+          <th>Банк</th>
+          <th>Статус</th>
+          <th class="actions-col">Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        @for (trans of transactions; track trans.id) {
+          <tr [class.row-error]="trans.status === 0" [class.row-success]="trans.status === 1">
+            <td class="id-cell">#{{ trans.id }}</td>
+            <td>{{ trans.created_at | date:'dd.MM.yyyy HH:mm:ss' }}</td>
+            <td><span class="mono-badge">{{ trans.currency_code }}</span></td>
+            <td class="num">{{ trans.amount | number:'1.0-2' }}</td>
+            <td>{{ trans.bank_name }}</td>
+            <td>
+              <span [class]="'status-chip ' + statusClass(trans.status)">
+                <span class="status-chip__dot"></span>
+                {{ statusLabel(trans.status) }}
+              </span>
+            </td>
+            <td class="actions-col">
+              <button mat-icon-button matTooltip="Обновить статус" aria-label="Обновить статус"
+                      (click)="updateStatus(trans.id)">
+                <mat-icon>sync</mat-icon>
+              </button>
+            </td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer">
+      <mat-paginator
+        class="transactions-paginator"
+        [length]="total"
+        [pageIndex]="pageIndex"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="pageSizeOptions"
+        [showFirstLastButtons]="true"
+        (page)="onPageChange($event)"
+        aria-label="Постраничный вывод транзакций">
+      </mat-paginator>
+    </div>
+  } @else if (!loading && !errorMessage) {
+    <div class="empty-state">
+      <mat-icon>receipt_long</mat-icon>
+      <div class="empty-state__title">Транзакций пока нет</div>
+      <div class="empty-state__hint">Нажмите «Создать оплату», чтобы провести первый платёж</div>
+    </div>
+  }
+</div>
+
 

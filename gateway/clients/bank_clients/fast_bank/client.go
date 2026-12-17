@@ -26,9 +26,16 @@ func New(httpClient HTTPClient) *FastBankClient {
 }
 
 func getRandomStatusOrError() (service.PayStatus, error) {
-	randInt := rand.IntN(10)
-	if randInt == 3 {
+	switch n := rand.IntN(100); {
+	case n < 60:
+		return service.PayStatusSuccess, nil
+	case n < 75:
+		return service.PayStatusFail, nil
+	case n < 85:
+		return service.PayStatusPending, nil
+	case n < 95:
+		return service.PayStatusNew, nil
+	default:
 		return 0, fmt.Errorf("random bank error")
 	}
-	return service.PayStatus(randInt), nil
 }

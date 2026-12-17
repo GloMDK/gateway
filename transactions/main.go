@@ -31,6 +31,7 @@ func addRoutes(app *fiber.App, s *server.Server) {
 	app.Post("/", s.Create)
 	app.Patch("/+", s.Update)
 	app.Get("/all", s.GetAll)
+	app.Get("/analytics", s.Analytics)
 }
 func initLogger(app *fiber.App) {
 	logger, _ := zap.NewProduction()

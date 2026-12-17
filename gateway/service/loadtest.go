@@ -155,6 +155,7 @@ func (t *runningTest) toSummary() LoadTestSummary {
 		Operation:       t.config.Operation,
 		Concurrency:     t.config.Concurrency,
 		DurationSeconds: t.config.DurationSeconds,
+		SpreadDays:      t.config.SpreadDays,
 		StartedAt:       t.startedAt.Format(time.RFC3339),
 		CompletedAt:     time.Unix(0, t.completedAt.Load()).Format(time.RFC3339),
 		ElapsedSeconds:  duration,
@@ -205,11 +206,20 @@ func (e *LoadTestEngine) Start(ctx context.Context, req *LoadTestStartRequest) (
 		return nil, fmt.Errorf("duration_seconds must be between 1 and %d", maxLoadTestDurationSec)
 	}
 
+	spreadDays := req.SpreadDays
+	if spreadDays == 0 {
+		spreadDays = 1
+	}
+	if spreadDays < 1 || spreadDays > maxLoadTestSpreadDays {
+		return nil, fmt.Errorf("spread_days must be between 1 and %d", maxLoadTestSpreadDays)
+	}
+
 	testID := fmt.Sprintf("test-%d", time.Now().UnixNano())
 	test := newRunningTest(testID, LoadTestConfig{
 		Operation:       req.Operation,
 		Concurrency:     req.Concurrency,
 		DurationSeconds: req.DurationSeconds,
+		SpreadDays:      spreadDays,
 	})
 
 	e.mu.Lock()
@@ -263,7 +273,7 @@ func (e *LoadTestEngine) workerLoop(test *runningTest, workerID int) {
 		}
 
 		start := time.Now()
-		err := e.runOnce(context.Background(), test.config.Operation)
+		err := e.runOnce(context.Background(), test)
 		latencyMs := float64(time.Since(start).Microseconds()) / 1000.0
 
 		test.totalRequests.Add(1)
@@ -277,33 +287,30 @@ func (e *LoadTestEngine) workerLoop(test *runningTest, workerID int) {
 	}
 }
 
-func (e *LoadTestEngine) runOnce(ctx context.Context, op string) error {
+func (e *LoadTestEngine) runOnce(ctx context.Context, test *runningTest) error {
+	op := test.config.Operation
 	switch op {
 	case "pay":
-		_, err := e.service.Pay(ctx, &PayRequest{
-			Amount:       100,
-			CurrencyCode: 123,
-			Pan:          "4111111111111111",
-			CVV:          "123",
-			Expired:      "12/30",
-		})
+		_, err := e.service.Pay(ctx, randomLoadTestPayRequest(test.config.SpreadDays))
 		return err
 	case "rates":
 		_, err := e.service.ratesClient.ChooseBankClient(ctx, &ChooseBankClientRequest{
-			CurrencyCode: 123,
+			CurrencyCode: randomLoadTestCurrencyCode(),
 		})
 		return err
 	case "transactions":
+		p := randomLoadTestProfile()
 		_, err := e.service.transactionsClient.Create(ctx, &CreateTransactionRequest{
-			Amount:       100,
-			CurrencyCode: 123,
-			BankName:     "FastBank",
-			Status:       PayStatusNew,
+			Amount:       randomLoadTestAmount(p),
+			CurrencyCode: p.CurrencyCode,
+			BankName:     randomLoadTestBankName(),
+			Status:       randomLoadTestStatus(),
+			CreatedAt:    randomLoadTestCreatedAt(test.config.SpreadDays),
 		})
 		return err
 	case "health":
 		_, err := e.service.ratesClient.ChooseBankClient(ctx, &ChooseBankClientRequest{
-			CurrencyCode: 123,
+			CurrencyCode: randomLoadTestCurrencyCode(),
 		})
 		return err
 	default:

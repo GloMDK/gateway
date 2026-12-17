@@ -3,11 +3,14 @@ import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
 import {provideHttpClient} from '@angular/common/http';
+import {MatPaginatorIntl} from '@angular/material/paginator';
+import {createPaginatorIntl} from './paginator-intl-ru';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideHttpClient()
+    provideHttpClient(),
+    { provide: MatPaginatorIntl, useFactory: createPaginatorIntl }
   ]
 };

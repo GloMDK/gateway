@@ -4,12 +4,14 @@ type LoadTestConfig struct {
 	Operation       string `json:"operation"`
 	Concurrency     int    `json:"concurrency"`
 	DurationSeconds int    `json:"duration_seconds"`
+	SpreadDays      int    `json:"spread_days"`
 }
 
 type LoadTestStartRequest struct {
 	Operation       string `json:"operation"`
 	Concurrency     int    `json:"concurrency"`
 	DurationSeconds int    `json:"duration_seconds"`
+	SpreadDays      int    `json:"spread_days"`
 }
 
 type LoadTestStartResponse struct {
@@ -62,6 +64,7 @@ type LoadTestSummary struct {
 	Operation       string         `json:"operation"`
 	Concurrency     int            `json:"concurrency"`
 	DurationSeconds int            `json:"duration_seconds"`
+	SpreadDays      int            `json:"spread_days"`
 	StartedAt       string         `json:"started_at"`
 	CompletedAt     string         `json:"completed_at"`
 	ElapsedSeconds  float64        `json:"elapsed_seconds"`

@@ -14,28 +14,38 @@ type InMemoryCacheClient struct {
 func New() *InMemoryCacheClient {
 	return &InMemoryCacheClient{
 		memory: map[string][]byte{
-			"rates": []byte(`
-{
+			"rates": []byte(`{
     "rates": {
-        "123": [
-            {
-                "bank_name": "FastBank",
-                "rate_value": 0.3
-            },
-            {
-                "bank_name": "SlowBank",
-                "rate_value": 0.5
-            }
+        "643": [
+            {"bank_name": "FastBank", "rate_value": 0.32},
+            {"bank_name": "SlowBank", "rate_value": 0.28},
+            {"bank_name": "UnknownBank", "rate_value": 0.95}
         ],
-		"321": [
-            {
-                "bank_name": "UnknownBank",
-                "rate_value": 1
-            }
+        "840": [
+            {"bank_name": "FastBank", "rate_value": 0.35},
+            {"bank_name": "SlowBank", "rate_value": 0.48},
+            {"bank_name": "UnknownBank", "rate_value": 0.9}
+        ],
+        "978": [
+            {"bank_name": "FastBank", "rate_value": 0.44},
+            {"bank_name": "SlowBank", "rate_value": 0.37},
+            {"bank_name": "UnknownBank", "rate_value": 0.88}
+        ],
+        "156": [
+            {"bank_name": "FastBank", "rate_value": 0.29},
+            {"bank_name": "SlowBank", "rate_value": 0.33}
+        ],
+        "123": [
+            {"bank_name": "FastBank", "rate_value": 0.3},
+            {"bank_name": "SlowBank", "rate_value": 0.5}
+        ],
+        "321": [
+            {"bank_name": "FastBank", "rate_value": 0.42},
+            {"bank_name": "SlowBank", "rate_value": 0.61},
+            {"bank_name": "UnknownBank", "rate_value": 1}
         ]
     }
-}
-`),
+}`),
 		},
 		mutex: &sync.RWMutex{},
 	}

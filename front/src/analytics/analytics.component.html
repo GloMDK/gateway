@@ -1,0 +1,85 @@
+<div class="page analytics-page">
+  <div class="page-header">
+    <div>
+      <h2>Аналитика</h2>
+    </div>
+    <div class="toolbar-actions">
+      @for (p of periods; track p.days) {
+        <button mat-stroked-button [class.period-active]="periodDays === p.days"
+                (click)="setPeriod(p.days)">{{ p.label }}</button>
+      }
+      <button mat-icon-button matTooltip="Обновить" aria-label="Обновить"
+              (click)="loadAnalytics()" [disabled]="loading">
+        <mat-icon [class.spin]="loading">refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  @if (loading) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (analytics && analytics.total === 0 && !loading) {
+    <div class="empty-state">
+      <mat-icon>insights</mat-icon>
+      <div class="empty-state__title">Транзакций за период нет</div>
+      <div class="empty-state__hint">Выберите другой период</div>
+    </div>
+  } @else if (analytics) {
+    <div class="stat-grid">
+      <div class="stat-tile">
+        <span class="stat-tile__label">Всего транзакций</span>
+        <span class="stat-tile__value">{{ analytics.total }}</span>
+      </div>
+      <div class="stat-tile stat-tile--success">
+        <span class="stat-tile__label">Успешных ({{ successShare() | number:'1.0-0' }}%)</span>
+        <span class="stat-tile__value">{{ analytics.success_count }}</span>
+      </div>
+      <div class="stat-tile" [class.stat-tile--error]="analytics.failed_count > 0">
+        <span class="stat-tile__label">Ошибок</span>
+        <span class="stat-tile__value">{{ analytics.failed_count }}</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-tile__label">Сумма</span>
+        <span class="stat-tile__value">{{ analytics.success_amount | number:'1.0-2' }}</span>
+      </div>
+    </div>
+
+    <mat-card class="section-card" appearance="outlined">
+      <h3 class="section-card__header">
+        <mat-icon class="section-card__icon">show_chart</mat-icon>
+        Динамика по дням
+      </h3>
+      <div class="charts-grid">
+        <app-line-chart
+          [points]="countPoints"
+          label="Количество транзакций"
+          color="#1976d2"
+          xDateFormat="dd.MM"
+          valueFormat="1.0-0"></app-line-chart>
+
+        <app-line-chart
+          [points]="amountPoints"
+          label="Сумма успешных"
+          color="#2e7d32"
+          xDateFormat="dd.MM"
+          valueFormat="1.0-2"></app-line-chart>
+      </div>
+    </mat-card>
+
+    <mat-card class="section-card" appearance="outlined">
+      <h3 class="section-card__header">
+        <mat-icon class="section-card__icon">stacked_bar_chart</mat-icon>
+        Распределение по статусам
+      </h3>
+      <app-status-bar-chart [items]="statusItems"></app-status-bar-chart>
+    </mat-card>
+  }
+</div>

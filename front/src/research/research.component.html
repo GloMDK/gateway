@@ -1,117 +1,211 @@
-<h2>Нагрузочные испытания</h2>
+<div class="page research-page">
+  <div class="page-header">
+    <div>
+      <h2>Нагрузочные испытания</h2>
+      <p class="page-subtitle">Запуск нагрузочных сценариев и мониторинг метрик шлюза</p>
+    </div>
+  </div>
 
-<mat-card>
-  <mat-card-header>
-    <mat-card-title>Параметры испытания</mat-card-title>
-  </mat-card-header>
-  <mat-card-content>
-    <mat-form-field>
-      <mat-label>Операция</mat-label>
-      <select matNativeControl [(ngModel)]="config.operation">
-        @for (op of operations; track op.value) {
-          <option [value]="op.value">{{ op.label }}</option>
-        }
-      </select>
-    </mat-form-field>
+  <mat-card class="section-card" appearance="outlined">
+    <div class="section-card__header">
+      <mat-icon class="section-card__icon">tune</mat-icon>
+      <h3>Параметры испытания</h3>
+    </div>
 
-    <mat-form-field>
-      <mat-label>Параллельных пользователей</mat-label>
-      <input matInput type="number" [(ngModel)]="config.concurrency" min="1" max="1000" />
-    </mat-form-field>
+    <div class="form-row">
+      <mat-form-field class="form-field--wide">
+        <mat-label>Операция</mat-label>
+        <select matNativeControl [(ngModel)]="config.operation">
+          @for (op of operations; track op.value) {
+            <option [value]="op.value">{{ op.label }}</option>
+          }
+        </select>
+      </mat-form-field>
 
-    <mat-form-field>
-      <mat-label>Длительность (сек)</mat-label>
-      <input matInput type="number" [(ngModel)]="config.duration_seconds" min="5" max="600" />
-    </mat-form-field>
-  </mat-card-content>
-  <mat-card-actions>
-    <button mat-flat-button
-            (click)="startTest()"
-            [disabled]="activeTestId !== null">
-      Запустить
-    </button>
-    <button mat-stroked-button
-            (click)="stopTest()"
-            [disabled]="activeTestId === null">
-      Остановить
-    </button>
-  </mat-card-actions>
-</mat-card>
+      <mat-form-field>
+        <mat-label>Параллельных пользователей</mat-label>
+        <input matInput type="number" [(ngModel)]="config.concurrency" min="1" max="1000" />
+      </mat-form-field>
 
-@if (errorMessage) {
-  <mat-card>
-    <mat-card-content>
-      <p>{{ errorMessage }}</p>
-    </mat-card-content>
+      <mat-form-field>
+        <mat-label>Длительность (сек)</mat-label>
+        <input matInput type="number" [(ngModel)]="config.duration_seconds" min="5" max="600" />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Разброс по дням</mat-label>
+        <input matInput type="number" [(ngModel)]="config.spread_days" min="1" max="90" />
+        <mat-hint>1 — только сегодня</mat-hint>
+      </mat-form-field>
+    </div>
+
+    @if (activeTestId !== null) {
+      <div class="run-progress">
+        <mat-progress-bar mode="determinate" [value]="progressPercent()"></mat-progress-bar>
+        <span class="status-chip status-chip--new">
+          <span class="status-chip__dot pulse"></span>
+          выполняется
+        </span>
+      </div>
+    }
+
+    <div class="card-actions">
+      <button mat-stroked-button class="btn-stop" (click)="stopTest()" [disabled]="activeTestId === null">
+        <mat-icon>stop</mat-icon>
+        Остановить
+      </button>
+      <button mat-flat-button (click)="startTest()" [disabled]="activeTestId !== null">
+        <mat-icon>play_arrow</mat-icon>
+        Запустить
+      </button>
+    </div>
   </mat-card>
-}
 
-@if (metrics) {
-  <mat-card>
-    <mat-card-header>
-      <mat-card-title>Текущие метрики [{{ metrics.status }}]</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <p>Прошло: {{ metrics.elapsed_seconds | number:'1.1-1' }} с</p>
-      <p>Всего запросов: {{ metrics.total_requests }}</p>
-      <p>Успешных: {{ metrics.success_requests }}</p>
-      <p>Ошибок: {{ metrics.failed_requests }}</p>
-      <p>Текущий RPS: {{ metrics.current_rps | number:'1.0-0' }}</p>
-      <p>Задержки (мс): min {{ metrics.latency_ms.min | number:'1.0-1' }},
-        avg {{ metrics.latency_ms.avg | number:'1.0-1' }},
-        p50 {{ metrics.latency_ms.p50 | number:'1.0-1' }},
-        p95 {{ metrics.latency_ms.p95 | number:'1.0-1' }},
-        p99 {{ metrics.latency_ms.p99 | number:'1.0-1' }},
-        max {{ metrics.latency_ms.max | number:'1.0-1' }}</p>
+  @if (errorMessage) {
+    <div class="error-banner">
+      <mat-icon>error</mat-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  @if (metrics) {
+    <mat-card class="section-card" appearance="outlined">
+      <div class="section-card__header">
+        <mat-icon class="section-card__icon">insights</mat-icon>
+        <h3>Текущие метрики</h3>
+        <span [class]="'status-chip ' + statusClass(metrics.status)">
+          <span class="status-chip__dot" [class.pulse]="metrics.status === 'running' || metrics.status === 'stopping'"></span>
+          {{ statusLabel(metrics.status) }}
+        </span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-tile">
+          <span class="stat-tile__label">Прошло, с</span>
+          <span class="stat-tile__value">{{ metrics.elapsed_seconds | number:'1.1-1' }}</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile__label">Всего запросов</span>
+          <span class="stat-tile__value">{{ metrics.total_requests }}</span>
+        </div>
+        <div class="stat-tile stat-tile--success">
+          <span class="stat-tile__label">Успешных</span>
+          <span class="stat-tile__value">{{ metrics.success_requests }}</span>
+        </div>
+        <div class="stat-tile" [class.stat-tile--error]="metrics.failed_requests > 0">
+          <span class="stat-tile__label">Ошибок</span>
+          <span class="stat-tile__value">{{ metrics.failed_requests }}</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile__label">Текущий RPS</span>
+          <span class="stat-tile__value">{{ metrics.current_rps | number:'1.0-1' }}</span>
+        </div>
+      </div>
+
+      <div class="latency-section">
+        <h4 class="latency-section__title">Задержки, мс</h4>
+        <div class="stat-grid stat-grid--compact">
+          <div class="stat-tile stat-tile--compact">
+            <span class="stat-tile__label">min</span>
+            <span class="stat-tile__value">{{ metrics.latency_ms.min | number:'1.0-1' }}</span>
+          </div>
+          <div class="stat-tile stat-tile--compact">
+            <span class="stat-tile__label">avg</span>
+            <span class="stat-tile__value">{{ metrics.latency_ms.avg | number:'1.0-1' }}</span>
+          </div>
+          <div class="stat-tile stat-tile--compact">
+            <span class="stat-tile__label">p50</span>
+            <span class="stat-tile__value">{{ metrics.latency_ms.p50 | number:'1.0-1' }}</span>
+          </div>
+          <div class="stat-tile stat-tile--compact">
+            <span class="stat-tile__label">p95</span>
+            <span class="stat-tile__value">{{ metrics.latency_ms.p95 | number:'1.0-1' }}</span>
+          </div>
+          <div class="stat-tile stat-tile--compact">
+            <span class="stat-tile__label">p99</span>
+            <span class="stat-tile__value">{{ metrics.latency_ms.p99 | number:'1.0-1' }}</span>
+          </div>
+          <div class="stat-tile stat-tile--compact">
+            <span class="stat-tile__label">max</span>
+            <span class="stat-tile__value">{{ metrics.latency_ms.max | number:'1.0-1' }}</span>
+          </div>
+        </div>
+      </div>
       @if (metrics.errors && metrics.errors.length > 0) {
-        <p>Ошибки по типам:</p>
-        @for (e of metrics.errors; track e.type) {
-          <p>{{ e.type }}: {{ e.count }}</p>
-        }
+        <div class="error-types">
+          <span class="muted">Ошибки по типам:</span>
+          @for (e of metrics.errors; track e.type) {
+            <span class="error-chip">
+              {{ e.type }}
+              <span class="error-chip__count">{{ e.count }}</span>
+            </span>
+          }
+        </div>
       }
 
-      <app-line-chart
-        [points]="rpsPoints"
-        label="RPS"
-        color="#1976d2"></app-line-chart>
+      <div class="charts-grid">
+        <app-line-chart
+          [points]="rpsPoints"
+          label="RPS"
+          color="#1976d2"></app-line-chart>
 
-      <app-line-chart
-        [points]="latencyPoints"
-        label="p95 задержки, мс"
-        color="#d32f2f"></app-line-chart>
-    </mat-card-content>
-    <mat-card-actions>
-      <button mat-stroked-button (click)="exportResults()">Экспорт результатов (JSON)</button>
-    </mat-card-actions>
-  </mat-card>
-}
+        <app-line-chart
+          [points]="latencyPoints"
+          label="p95 задержки, мс"
+          color="#d32f2f"></app-line-chart>
+      </div>
 
-@if (history.length > 0) {
-  <h3>История испытаний</h3>
-  <table>
-    <thead>
-    <tr>
-      <th>Начало</th>
-      <th>Операция</th>
-      <th>Concurrency</th>
-      <th>Всего</th>
-      <th>Ошибок</th>
-      <th>Avg RPS</th>
-      <th>p99 (ms)</th>
-    </tr>
-    </thead>
-    <tbody>
-      @for (h of history; track h.test_id) {
-        <tr>
-          <td>{{ h.started_at | date:'short' }}</td>
-          <td>{{ h.operation }}</td>
-          <td>{{ h.concurrency }}</td>
-          <td>{{ h.total_requests }}</td>
-          <td>{{ h.failed_requests }}</td>
-          <td>{{ h.avg_rps | number:'1.0-0' }}</td>
-          <td>{{ h.latency_ms.p99 | number:'1.0-1' }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-}
+      <div class="card-actions">
+        <button mat-stroked-button (click)="exportResults()">
+          <mat-icon>download</mat-icon>
+          Экспорт результатов (JSON)
+        </button>
+      </div>
+    </mat-card>
+  }
+
+  <section class="history-section">
+    <div class="section-card__header">
+      <mat-icon class="section-card__icon">history</mat-icon>
+      <h3>История испытаний</h3>
+    </div>
+
+    @if (history.length > 0) {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+          <tr>
+            <th>Начало</th>
+            <th>Операция</th>
+            <th class="num">Пользователей</th>
+            <th class="num">Всего</th>
+            <th class="num">Ошибок</th>
+            <th class="num">Avg RPS</th>
+            <th class="num">p99 (мс)</th>
+          </tr>
+          </thead>
+          <tbody>
+          @for (h of history; track h.test_id) {
+            <tr>
+              <td class="nowrap">{{ h.started_at | date:'dd.MM.yyyy HH:mm' }}</td>
+              <td>{{ operationLabel(h.operation) }}</td>
+              <td class="num">{{ h.concurrency }}</td>
+              <td class="num">{{ h.total_requests }}</td>
+              <td class="num" [class.text-error]="h.failed_requests > 0">{{ h.failed_requests }}</td>
+              <td class="num">{{ h.avg_rps | number:'1.0-0' }}</td>
+              <td class="num">{{ h.latency_ms.p99 | number:'1.0-1' }}</td>
+            </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <mat-icon>history</mat-icon>
+        <div class="empty-state__title">Испытания ещё не запускались</div>
+        <div class="empty-state__hint">Запустите первое испытание — результаты появятся в истории</div>
+      </div>
+    }
+  </section>
+</div>
+

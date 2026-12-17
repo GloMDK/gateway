@@ -5,6 +5,8 @@ import {MatFormFieldModule} from "@angular/material/form-field";
 import {MatInputModule} from "@angular/material/input";
 import {MatButtonModule} from "@angular/material/button";
 import {MatCardModule} from "@angular/material/card";
+import {MatIconModule} from "@angular/material/icon";
+import {MatProgressBarModule} from "@angular/material/progress-bar";
 import {DatePipe, DecimalPipe} from "@angular/common";
 import {LineChartComponent, ChartPoint} from './line-chart.component';
 
@@ -12,6 +14,7 @@ interface LoadTestConfig {
   operation: string;
   concurrency: number;
   duration_seconds: number;
+  spread_days: number;
 }
 
 interface LoadTestMetrics {
@@ -38,6 +41,7 @@ interface LoadTestSummary {
   operation: string;
   concurrency: number;
   duration_seconds: number;
+  spread_days?: number;
   started_at: string;
   completed_at: string;
   total_requests: number;
@@ -62,11 +66,14 @@ interface LoadTestSummary {
     MatInputModule,
     MatButtonModule,
     MatCardModule,
+    MatIconModule,
+    MatProgressBarModule,
     DecimalPipe,
     DatePipe,
     LineChartComponent
   ],
-  templateUrl: './research.component.html'
+  templateUrl: './research.component.html',
+  styleUrl: './research.component.css'
 })
 export class ResearchComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
@@ -75,7 +82,8 @@ export class ResearchComponent implements OnInit, OnDestroy {
   config: LoadTestConfig = {
     operation: 'pay',
     concurrency: 10,
-    duration_seconds: 30
+    duration_seconds: 30,
+    spread_days: 1
   };
 
   operations = [
@@ -112,7 +120,8 @@ export class ResearchComponent implements OnInit, OnDestroy {
     const body: LoadTestConfig = {
       operation: this.config.operation,
       concurrency: Number(this.config.concurrency),
-      duration_seconds: Number(this.config.duration_seconds)
+      duration_seconds: Number(this.config.duration_seconds),
+      spread_days: Number(this.config.spread_days)
     };
 
     this.http.post<{test_id: string}>(`${this.API}/start`, body).subscribe({
@@ -199,5 +208,61 @@ export class ResearchComponent implements OnInit, OnDestroy {
     a.download = `loadtest-${this.metrics.test_id}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  statusLabel(status: LoadTestMetrics['status']): string {
+    switch (status) {
+      case 'running':
+        return 'выполняется';
+      case 'stopping':
+        return 'останавливается';
+      case 'completed':
+        return 'завершено';
+      case 'stopped':
+        return 'остановлено';
+      case 'failed':
+        return 'ошибка';
+      default:
+        return status;
+    }
+  }
+
+  statusClass(status: LoadTestMetrics['status']): string {
+    switch (status) {
+      case 'running':
+      case 'stopping':
+        return 'status-chip--new';
+      case 'completed':
+        return 'status-chip--success';
+      case 'stopped':
+        return 'status-chip--neutral';
+      case 'failed':
+        return 'status-chip--error';
+      default:
+        return 'status-chip--neutral';
+    }
+  }
+
+  private readonly operationTitles: Record<string, string> = {
+    pay: 'Платёж',
+    rates: 'Курсы',
+    transactions: 'Транзакции',
+    health: 'Health-check'
+  };
+
+  operationLabel(operation: string): string {
+    return this.operationTitles[operation] ?? operation;
+  }
+
+  progressPercent(): number {
+    if (!this.metrics) {
+      return 0;
+    }
+    const duration = Number(this.config.duration_seconds);
+    if (!duration || duration <= 0) {
+      return 0;
+    }
+    const percent = (this.metrics.elapsed_seconds / duration) * 100;
+    return Math.min(100, Math.max(0, percent));
   }
 }

@@ -1,0 +1,36 @@
+.analytics-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-gap-lg);
+}
+
+.period-active {
+  background: var(--app-primary) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+}
+
+.section-card {
+  padding: var(--app-gap-lg) var(--app-gap-xl);
+}
+
+.section-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--app-gap-sm);
+  margin-bottom: var(--app-gap-lg);
+}
+
+.section-card__icon { color: var(--app-primary); }
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--app-gap-lg);
+}
+
+@media (max-width: 599px) {
+  .section-card {
+    padding: var(--app-gap-lg);
+  }
+}

@@ -19,6 +19,7 @@ func (s *Service) Pay(ctx context.Context, req *PayRequest) (*PayResponse, error
 		CurrencyCode: req.CurrencyCode,
 		BankName:     bankClient.GetBankName(),
 		Status:       PayStatusNew,
+		CreatedAt:    req.CreatedAt,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("transactionsClient.Create error: %w", err)

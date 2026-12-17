@@ -1,0 +1,32 @@
+.shop-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-gap-lg);
+}
+
+.shop-page mat-progress-bar {
+  border-radius: 2px;
+}
+
+.id-cell {
+  color: var(--app-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.transactions-paginator {
+  --mat-paginator-container-background-color: transparent;
+  --mat-paginator-container-size: 48px;
+}
+
+@media (max-width: 600px) {
+  .table-footer {
+    justify-content: flex-start;
+  }
+}
+

@@ -1,13 +1,11 @@
 import {Component, inject, Injectable, OnInit} from '@angular/core';
+import {DecimalPipe, KeyValuePipe} from '@angular/common';
 import {HttpClient} from "@angular/common/http";
-import {
-  MatActionList,
-  MatList,
-  MatListItem,
-  MatListItemLine,
-  MatListItemTitle,
-} from '@angular/material/list';
-import {KeyValuePipe} from '@angular/common';
+import {MatCardModule} from '@angular/material/card';
+import {MatButtonModule} from '@angular/material/button';
+import {MatIconModule} from '@angular/material/icon';
+import {MatTooltipModule} from '@angular/material/tooltip';
+import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -17,8 +15,7 @@ import {
   MatDialogRef,
   MatDialogTitle
 } from '@angular/material/dialog';
-import {MatInput, MatInputModule} from '@angular/material/input';
-import {MatButton, MatButtonModule} from '@angular/material/button';
+import {MatInputModule} from '@angular/material/input';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {FormsModule} from '@angular/forms';
 
@@ -31,15 +28,17 @@ import {FormsModule} from '@angular/forms';
   styleUrl: './rates.component.css',
   imports: [
     KeyValuePipe,
-    MatList,
-    MatListItem,
-    MatListItemTitle,
-    MatListItemLine,
-    MatActionList
+    DecimalPipe,
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+    MatSnackBarModule
   ]
 })
 export class RatesComponent implements OnInit {
   private http = inject(HttpClient);
+  private snackBar = inject(MatSnackBar);
   public rates: Map<string, Bank[]> = new Map<string, Bank[]>([]).set("", []);
 
   readonly dialog = inject(MatDialog);
@@ -69,6 +68,8 @@ export class RatesComponent implements OnInit {
 
     const dialogRef = this.dialog.open(EditBankDialog, {
       data: bank,
+      width: '440px',
+      maxWidth: '92vw',
     })
 
     dialogRef.afterClosed().subscribe(result => {
@@ -86,6 +87,8 @@ export class RatesComponent implements OnInit {
   editRate(key: string) {
     const dialogRef = this.dialog.open(EditRateNameDialog, {
       data: key,
+      width: '440px',
+      maxWidth: '92vw',
     })
 
     dialogRef.afterClosed().subscribe(result => {
@@ -105,15 +108,26 @@ export class RatesComponent implements OnInit {
 
   save() {
     const objFromMap = Object.fromEntries(this.rates);
-    this.http.patch('http://localhost:8080/api/rates/param', {"rates": objFromMap}, { observe: 'response' , responseType: 'text'}).subscribe(response => {
-      if (response.status != 200) {
-        console.error('Error occurred while saving rates.');
+    this.http.patch('http://localhost:8080/api/rates/param', {"rates": objFromMap}, { observe: 'response' , responseType: 'text'}).subscribe({
+      next: response => {
+        if (response.status != 200) {
+          console.error('Error occurred while saving rates.');
+          this.snackBar.open('Не удалось сохранить курсы', 'Закрыть', { duration: 3000 });
+        } else {
+          this.snackBar.open('Курсы сохранены', 'Закрыть', { duration: 3000 });
+        }
+      },
+      error: () => {
+        this.snackBar.open('Не удалось сохранить курсы', 'Закрыть', { duration: 3000 });
       }
     })
   }
 
   addRate() {
-    const dialogRef = this.dialog.open(AddRateNameDialog)
+    const dialogRef = this.dialog.open(AddRateNameDialog, {
+      width: '440px',
+      maxWidth: '92vw',
+    })
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
@@ -125,7 +139,10 @@ export class RatesComponent implements OnInit {
   }
 
   addBank(key: string) {
-    const dialogRef = this.dialog.open(AddBankDialog)
+    const dialogRef = this.dialog.open(AddBankDialog, {
+      width: '440px',
+      maxWidth: '92vw',
+    })
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
@@ -137,6 +154,23 @@ export class RatesComponent implements OnInit {
         }
       }
     })
+  }
+
+  minRate(banks: Bank[]): number | null {
+    let min: number | null = null;
+    for (const bank of banks) {
+      if (!bank) {
+        continue;
+      }
+      if (min === null || bank.rate_value < min) {
+        min = bank.rate_value;
+      }
+    }
+    return min;
+  }
+
+  hasBanks(banks: Bank[]): boolean {
+    return banks.some(bank => !!bank);
   }
 }
 
@@ -152,19 +186,27 @@ export interface Bank {
 @Component({
   selector: 'edit-bank-dialog',
   template: `
+    <h2 mat-dialog-title class="dialog-title">
+      <span>Редактировать банк</span>
+      <button mat-icon-button type="button" (click)="close()" aria-label="Закрыть">
+        <mat-icon>close</mat-icon>
+      </button>
+    </h2>
     <mat-dialog-content>
-      <mat-form-field>
-        <mat-label>New bank name</mat-label>
-        <input matInput [(ngModel)]="newBankName" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>New rate value</mat-label>
-        <input matInput [(ngModel)]="newRate" />
-      </mat-form-field>
+      <div class="dialog-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Название банка</mat-label>
+          <input matInput [(ngModel)]="newBankName" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Значение курса</mat-label>
+          <input matInput type="number" step="0.0001" [(ngModel)]="newRate" autocomplete="off" />
+        </mat-form-field>
+      </div>
     </mat-dialog-content>
-    <mat-dialog-actions>
-      <button mat-button (click)="close()">Close</button>
-      <button mat-button [mat-dialog-close]="returnNewBank()" cdkFocusInitial>Save</button>
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" (click)="close()">Отмена</button>
+      <button mat-flat-button [mat-dialog-close]="returnNewBank()" cdkFocusInitial>Сохранить</button>
     </mat-dialog-actions>
   `,
   imports: [
@@ -176,8 +218,7 @@ export interface Bank {
     MatDialogContent,
     MatDialogActions,
     MatDialogClose,
-    MatInput,
-    MatButton,
+    MatIconModule
   ],
   standalone: true
 })
@@ -200,15 +241,23 @@ export class EditBankDialog {
 @Component({
   selector: 'edit-rate-dialog',
   template: `
+    <h2 mat-dialog-title class="dialog-title">
+      <span>Переименовать валюту</span>
+      <button mat-icon-button type="button" (click)="close()" aria-label="Закрыть">
+        <mat-icon>close</mat-icon>
+      </button>
+    </h2>
     <mat-dialog-content>
-      <mat-form-field>
-        <mat-label>New rate name</mat-label>
-        <input matInput [(ngModel)]="newRateName" />
-      </mat-form-field>
+      <div class="dialog-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Название валюты</mat-label>
+          <input matInput [(ngModel)]="newRateName" autocomplete="off" />
+        </mat-form-field>
+      </div>
     </mat-dialog-content>
-    <mat-dialog-actions>
-      <button mat-button (click)="close()">Close</button>
-      <button mat-button [mat-dialog-close]="returnNewRateName()" cdkFocusInitial>Save</button>
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" (click)="close()">Отмена</button>
+      <button mat-flat-button [mat-dialog-close]="returnNewRateName()" cdkFocusInitial>Сохранить</button>
     </mat-dialog-actions>
   `,
   imports: [
@@ -220,8 +269,7 @@ export class EditBankDialog {
     MatDialogContent,
     MatDialogActions,
     MatDialogClose,
-    MatInput,
-    MatButton,
+    MatIconModule
   ],
   standalone: true
 })
@@ -243,15 +291,23 @@ export class EditRateNameDialog {
 @Component({
   selector: 'add-rate-dialog',
   template: `
+    <h2 mat-dialog-title class="dialog-title">
+      <span>Новая валюта</span>
+      <button mat-icon-button type="button" (click)="close()" aria-label="Закрыть">
+        <mat-icon>close</mat-icon>
+      </button>
+    </h2>
     <mat-dialog-content>
-      <mat-form-field>
-        <mat-label>New rate name</mat-label>
-        <input matInput [(ngModel)]="newRateName" />
-      </mat-form-field>
+      <div class="dialog-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Название валюты</mat-label>
+          <input matInput [(ngModel)]="newRateName" placeholder="USD" autocomplete="off" />
+        </mat-form-field>
+      </div>
     </mat-dialog-content>
-    <mat-dialog-actions>
-      <button mat-button (click)="close()">Close</button>
-      <button mat-button [mat-dialog-close]="returnNewRateName()" cdkFocusInitial>Save</button>
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" (click)="close()">Отмена</button>
+      <button mat-flat-button [mat-dialog-close]="returnNewRateName()" cdkFocusInitial>Сохранить</button>
     </mat-dialog-actions>
   `,
   imports: [
@@ -263,8 +319,7 @@ export class EditRateNameDialog {
     MatDialogContent,
     MatDialogActions,
     MatDialogClose,
-    MatInput,
-    MatButton,
+    MatIconModule
   ],
   standalone: true
 })
@@ -284,19 +339,27 @@ export class AddRateNameDialog {
 @Component({
   selector: 'add-bank-dialog',
   template: `
+    <h2 mat-dialog-title class="dialog-title">
+      <span>Новый банк</span>
+      <button mat-icon-button type="button" (click)="close()" aria-label="Закрыть">
+        <mat-icon>close</mat-icon>
+      </button>
+    </h2>
     <mat-dialog-content>
-      <mat-form-field>
-        <mat-label>New bank name</mat-label>
-        <input matInput [(ngModel)]="newBankName" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>New rate value</mat-label>
-        <input matInput [(ngModel)]="newRate" />
-      </mat-form-field>
+      <div class="dialog-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Название банка</mat-label>
+          <input matInput [(ngModel)]="newBankName" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Значение курса</mat-label>
+          <input matInput type="number" step="0.0001" [(ngModel)]="newRate" autocomplete="off" />
+        </mat-form-field>
+      </div>
     </mat-dialog-content>
-    <mat-dialog-actions>
-      <button mat-button (click)="close()">Close</button>
-      <button mat-button [mat-dialog-close]="returnNewBank()" cdkFocusInitial>Save</button>
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" (click)="close()">Отмена</button>
+      <button mat-flat-button [mat-dialog-close]="returnNewBank()" cdkFocusInitial>Сохранить</button>
     </mat-dialog-actions>
   `,
   imports: [
@@ -308,8 +371,7 @@ export class AddRateNameDialog {
     MatDialogContent,
     MatDialogActions,
     MatDialogClose,
-    MatInput,
-    MatButton,
+    MatIconModule
   ],
   standalone: true
 })

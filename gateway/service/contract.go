@@ -1,11 +1,14 @@
 package service
 
+import "time"
+
 type PayRequest struct {
-	Amount       float64 `json:"amount"`
-	CurrencyCode uint16  `json:"currency_code"`
-	Pan          string  `json:"pan"`
-	CVV          string  `json:"cvv"`
-	Expired      string  `json:"expired"`
+	Amount       float64    `json:"amount"`
+	CurrencyCode uint16     `json:"currency_code"`
+	Pan          string     `json:"pan"`
+	CVV          string     `json:"cvv"`
+	Expired      string     `json:"expired"`
+	CreatedAt    *time.Time `json:"-"`
 }
 
 type PayResponse struct {
@@ -32,10 +35,11 @@ type UpdateTransactionRequest struct {
 }
 
 type CreateTransactionRequest struct {
-	Amount       float64   `json:"amount"`
-	CurrencyCode uint16    `json:"currency_code"`
-	BankName     BankName  `json:"bank_name"`
-	Status       PayStatus `json:"status"`
+	Amount       float64    `json:"amount"`
+	CurrencyCode uint16     `json:"currency_code"`
+	BankName     BankName   `json:"bank_name"`
+	Status       PayStatus  `json:"status"`
+	CreatedAt    *time.Time `json:"created_at,omitempty"`
 }
 
 type GetTransactionResponse struct {

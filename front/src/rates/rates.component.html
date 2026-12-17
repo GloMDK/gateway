@@ -1,30 +1,104 @@
-<mat-list>
+<div class="page rates-page">
+  <div class="page-header">
+    <div>
+      <h2>Курсы валют</h2>
+      <p class="page-subtitle">Редактор курсов банков-партнёров</p>
+    </div>
+    <div class="toolbar-actions">
+      <button mat-stroked-button (click)="addRate()">
+        <mat-icon>add</mat-icon>
+        Добавить валюту
+      </button>
+      <button mat-flat-button (click)="save()">
+        <mat-icon>save</mat-icon>
+        Сохранить
+      </button>
+    </div>
+  </div>
+
+  @if (rates.size === 0) {
+    <div class="empty-state">
+      <mat-icon>currency_exchange</mat-icon>
+      <div class="empty-state__title">Валют пока нет</div>
+      <div class="empty-state__hint">Нажмите «Добавить валюту», чтобы создать первую запись</div>
+    </div>
+  }
+
   @for (rate of rates|keyvalue; track rate.key) {
     @if (rate.key != "" && rate) {
-      <mat-list-item></mat-list-item>
-      <h3 matListItemTitle>{{rate.key}}</h3>
-      <mat-action-list>
-        <button mat-list-item (click)="deleteRate(rate.key)">Delete</button>
-        <button mat-list-item (click)="editRate(rate.key)">Edit</button>
-        <button mat-list-item (click)="addBank(rate.key)">Add Bank</button>
-      </mat-action-list>
-      @for (bank of rate.value; track bank) {
-        @if (bank) {
-          <div matListItemLine>
-            <p>Bank name - {{bank.bank_name}}</p>
-            <p>Rate value - {{bank.rate_value}}</p>
+      <mat-card class="rate-card" appearance="outlined">
+        <div class="rate-card__header">
+          <div class="rate-card__title">
+            <span class="muted rate-card__caption">Валюта</span>
+            <span class="mono-badge">{{ rate.key }}</span>
           </div>
-          <mat-action-list>
-            <button mat-list-item (click)="deleteBank(rate.key, $index)">Delete</button>
-            <button mat-list-item (click)="editBank(rate.key, $index)">Edit</button>
-          </mat-action-list>
+          <div class="rate-card__actions">
+            <button mat-icon-button matTooltip="Изменить название валюты" aria-label="Изменить название валюты"
+                    (click)="editRate(rate.key)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button class="danger-action" matTooltip="Удалить валюту" aria-label="Удалить валюту"
+                    (click)="deleteRate(rate.key)">
+              <mat-icon>delete</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Добавить банк" aria-label="Добавить банк"
+                    (click)="addBank(rate.key)">
+              <mat-icon>add</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        @if (hasBanks(rate.value)) {
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+              <tr>
+                <th>Банк</th>
+                <th class="num">Курс</th>
+                <th class="actions-col">Действия</th>
+              </tr>
+              </thead>
+              <tbody>
+              @for (bank of rate.value; track bank) {
+                @if (bank) {
+                  <tr>
+                    <td>{{ bank.bank_name }}</td>
+                    <td class="num">
+                      <span class="rate-value" [class.rate-value--best]="bank.rate_value === minRate(rate.value)">
+                        {{ bank.rate_value | number:'1.0-4' }}
+                      </span>
+                      @if (bank.rate_value === minRate(rate.value)) {
+                        <span class="best-badge">лучший курс</span>
+                      }
+                    </td>
+                    <td class="actions-col">
+                      <button mat-icon-button matTooltip="Редактировать банк" aria-label="Редактировать банк"
+                              (click)="editBank(rate.key, $index)">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button mat-icon-button class="danger-action" matTooltip="Удалить банк" aria-label="Удалить банк"
+                              (click)="deleteBank(rate.key, $index)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="empty-inline">
+            <span class="muted">Нет банков</span>
+            <button mat-button (click)="addBank(rate.key)">
+              <mat-icon>add</mat-icon>
+              Добавить банк
+            </button>
+          </div>
         }
-      }
+      </mat-card>
     }
   }
-</mat-list>
-<mat-action-list>
-  <button mat-list-item (click)="addRate()">Add Rate</button>
-  <button mat-list-item (click)="save()">Save</button>
-</mat-action-list>
+</div>
+
 

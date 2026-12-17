@@ -1,2 +1,4 @@
 .idea
+*.md
+*.txt
 .*bkp
